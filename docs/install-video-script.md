@@ -31,8 +31,8 @@ script in the same pull request.
 ## Commands to record
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env
 # edit .env: POSTGRES_PASSWORD=change-me-please, and after ARTEX_RUNNER_TOKEN= paste what
 # `openssl rand -hex 32` prints in a shell (Compose runs no command it finds in .env)

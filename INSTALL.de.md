@@ -34,8 +34,8 @@ und du kannst ihn später in der UI hinzufügen.
 ## Option 1: Ein-Klick-Skript (empfohlen)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -52,8 +52,8 @@ docker compose logs artex | grep "Setup token"
 ## Option 2: Docker Compose manuell
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 [ -f .env ] || cp .env.example .env   # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
 # (openssl rand -hex 32)
