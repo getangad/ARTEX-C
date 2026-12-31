@@ -17,6 +17,7 @@ import (
 	"github.com/Autumn-27/artex/agent"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/artex/llmpool"
 	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
@@ -1359,6 +1360,10 @@ func (e *Engine) ReadyFor(t *Task) bool {
 // but no-op until an LLM is configured (so a task created while idle picks up
 // automatically once LLM is set from the UI).
 func (e *Engine) Run(ctx context.Context, t *Task) bool {
+	// Engine turns (planner, workers, goal decomposition) read the whole model
+	// message at once, so the failover pool may hold a refusal preamble and move
+	// to the next profile instead of surfacing the refusal. Never set on chat.
+	ctx = llmpool.WithRefusalBuffering(ctx)
 	if e.Started(t.ID) {
 		t.Notify()
 		return true

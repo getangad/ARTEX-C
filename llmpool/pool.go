@@ -42,6 +42,28 @@ const RankActive = int(^uint(0)>>1) - 1
 // ErrExhausted is returned when every member of the chain failed.
 var ErrExhausted = errors.New("LLM failover: all profiles unavailable")
 
+// refusalBufferKey marks a context whose caller reads the whole model message at
+// once (the autonomous engine: planner, workers, goal decomposition) rather than
+// rendering tokens live. For such a caller the Pool may hold a member's text and
+// thinking in the failover safe window, so a turn that streams a refusal preamble
+// and then ends with a refusal stop can still fail over to the next profile. It
+// must never be set on an interactive path (chat), where output is delivered to a
+// human as it streams and replaying it would duplicate it.
+type refusalBufferKey struct{}
+
+// WithRefusalBuffering returns ctx marked so the Pool holds text/thinking in the
+// failover safe window until the turn commits (a tool call, or a non-refusal
+// stop). Use it only for non-interactive callers that consume the final message
+// whole; never for live-streamed chat.
+func WithRefusalBuffering(ctx context.Context) context.Context {
+	return context.WithValue(ctx, refusalBufferKey{}, true)
+}
+
+func refusalBuffering(ctx context.Context) bool {
+	v, _ := ctx.Value(refusalBufferKey{}).(bool)
+	return v
+}
+
 // Pool is an llm.Provider that fails over across an ordered chain of members.
 // It is safe for concurrent use: members are immutable after construction and
 // all mutable state lives in the shared Registry.
@@ -85,6 +107,9 @@ func (p *Pool) Head() *Member { return p.members[0] }
 // window.
 func (p *Pool) Stream(ctx context.Context, req llm.CompletionRequest) iter.Seq2[llm.StreamEvent, error] {
 	order := p.order(req)
+	// buffer: hold text/thinking in the failover safe window so a refusal that
+	// arrives after a refusal preamble can still fail over (engine callers only).
+	buffer := refusalBuffering(ctx)
 	return func(yield func(llm.StreamEvent, error) bool) {
 		var lastErr error
 		for i, m := range order {
@@ -103,7 +128,12 @@ func (p *Pool) Stream(ctx context.Context, req llm.CompletionRequest) iter.Seq2[
 					failed = err
 					break // safe window: nothing reached the caller yet
 				}
-				if err == nil && !emitted && ev.Type == llm.SEMessageStart {
+				if err == nil && !emitted && (ev.Type == llm.SEMessageStart ||
+					(buffer && (ev.Type == llm.SETextDelta || ev.Type == llm.SEThinkingDelta))) {
+					// Hold message_start (no output) always, and — for engine
+					// callers — text/thinking too, so a turn that turns out to be a
+					// refusal can still fail over. Held events flush in order the
+					// moment the turn commits (a tool call or a non-refusal stop).
 					held = append(held, ev)
 					continue
 				}
