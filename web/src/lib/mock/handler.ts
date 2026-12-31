@@ -2492,6 +2492,10 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   }
   if (path === "/llm/profiles/active") return { ok: true, active_profile_reload: "applied" };
   if (path === "/llm/profiles/reload" && m === "POST") return { active_profile_reload: "applied" };
+  if (seg[0] === "llm" && seg[1] === "claude-code") {
+    if (seg[2] === "login") return m === "POST" ? { id: "demo", state: "canceled" } : null;
+    return { status: { state: "signed_out", checked_at: new Date().toISOString() }, login: {} };
+  }
   if (path === "/llm/pool" && m === "GET") return D.llmPool;
   if (path === "/llm/pool/reset")
     return { ...D.llmPool, chain: D.llmPool.chain.map((c) => ({ ...c, state: "ok", fails: 0, cooldown_secs: 0 })) };

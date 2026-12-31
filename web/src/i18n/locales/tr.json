@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "Ağır worker bellek profili artık kullanılamıyor. Standarda geçildi.",
   "Could not verify the worker memory profile. Switched to standard.": "Worker bellek profili doğrulanamadı. Standarda geçildi.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Görevin oluşturulduğu doğrulanamadı. Tekrar denemeden önce görev listesini kontrol edin.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "Sunucu ağır profili doğrulamadı. Tekrar denemeden önce görev listesini kontrol edin."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "Sunucu ağır profili doğrulamadı. Tekrar denemeden önce görev listesini kontrol edin.",
+  "Signed in as {email}": "{email} olarak oturum açıldı",
+  "Signed in": "Oturum açık",
+  "Not signed in": "Oturum açılmadı",
+  "The claude program is not installed on this server.": "claude programı bu sunucuda kurulu değil.",
+  "The Claude login could not be checked.": "Claude oturumu denetlenemedi.",
+  "Signed in to Claude": "Claude oturumu açıldı",
+  "Sign-in failed: {error}": "Oturum açılamadı: {error}",
+  "Signed out of Claude": "Claude oturumu kapatıldı",
+  "Claude Code login": "Claude Code oturumu",
+  "Sign in with Claude": "Claude ile oturum aç",
+  "Waiting for you to finish signing in…": "Oturum açmayı tamamlamanız bekleniyor…",
+  "Open the sign-in page": "Oturum açma sayfasını aç",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "ARTEX'in çalıştığı makinedeki bir tarayıcıyı kullanın: oturum açma sayfası oradaki localhost adresine döner.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "Resmi claude programı oturum açar ve belirteci kendisi saklar; ARTEX onu hiçbir zaman görmez. Yalnızca bu Claude hesabının sahibi içindir: kullanım planınızdan düşer ve bu ARTEX'i kullanabilen herkes onu kullanır.",
+  "Not signed in to Claude; cannot be called": "Claude oturumu açık değil; çağrılamaz",
+  "Claude Code (your login)": "Claude Code (kendi oturumunuz)"
 }

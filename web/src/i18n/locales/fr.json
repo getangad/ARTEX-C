@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "Le profil de mémoire worker lourd n'est plus disponible. Passage en standard.",
   "Could not verify the worker memory profile. Switched to standard.": "Impossible de vérifier le profil de mémoire du worker. Passage en standard.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Impossible de confirmer la création de la tâche. Vérifiez la liste des tâches avant de réessayer.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "Le serveur n’a pas confirmé le profil lourd. Vérifiez la liste des tâches avant de réessayer."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "Le serveur n’a pas confirmé le profil lourd. Vérifiez la liste des tâches avant de réessayer.",
+  "Signed in as {email}": "Connecté en tant que {email}",
+  "Signed in": "Connecté",
+  "Not signed in": "Non connecté",
+  "The claude program is not installed on this server.": "Le programme claude n'est pas installé sur ce serveur.",
+  "The Claude login could not be checked.": "La connexion à Claude n'a pas pu être vérifiée.",
+  "Signed in to Claude": "Connecté à Claude",
+  "Sign-in failed: {error}": "Échec de la connexion : {error}",
+  "Signed out of Claude": "Déconnecté de Claude",
+  "Claude Code login": "Connexion Claude Code",
+  "Sign in with Claude": "Se connecter avec Claude",
+  "Waiting for you to finish signing in…": "En attente de la fin de votre connexion…",
+  "Open the sign-in page": "Ouvrir la page de connexion",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Utilisez un navigateur sur la machine qui exécute ARTEX : la page de connexion y revient sur localhost.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "Le programme officiel claude se connecte et conserve le jeton ; ARTEX ne le voit jamais. Réservé au titulaire de ce compte Claude : l'utilisation est décomptée de votre forfait, et toute personne pouvant utiliser cet ARTEX s'en sert.",
+  "Not signed in to Claude; cannot be called": "Non connecté à Claude ; appel impossible",
+  "Claude Code (your login)": "Claude Code (votre connexion)"
 }

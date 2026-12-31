@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/Autumn-27/artex/agent"
+	"github.com/Autumn-27/artex/claudecode"
 	"github.com/Autumn-27/artex/config"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/egress"
@@ -96,9 +97,33 @@ func main() {
 	// Started as the Bash shim or as an MCP drop command: drop the identity and exec
 	// the real program. It returns only for an ordinary start.
 	server.RunExecShimIfRequested(os.Args)
+	// The Compose service that runs Claude sign-ins; it needs none of the server.
+	if len(os.Args) > 1 && os.Args[1] == "claude-login-server" {
+		os.Exit(runClaudeLoginServer(os.Args[2:]))
+	}
 	// Before any listener or child exists: keep the secrets out of /proc/<pid>/environ.
 	server.SealProcessEnv()
 	os.Exit(run())
+}
+
+// runClaudeLoginServer signs in to Claude for the web UI. It runs in a container
+// of its own, since claude's login callback needs a port range the server's
+// container cannot be limited to.
+func runClaudeLoginServer(args []string) int {
+	fs := flag.NewFlagSet("claude-login-server", flag.ContinueOnError)
+	addr := fs.String("listen", ":9411", "listen address")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	rt := claudecode.New(claudecode.OptionsFromEnv(filepath.Join(config.BaseDir(), "claude")))
+	defer rt.Close()
+	if err := rt.ServeLogins(ctx, *addr); err != nil {
+		slog.Error("[claude-code] claude-login service failed", "err", err)
+		return 1
+	}
+	return 0
 }
 
 // flagWasSet reports whether the operator passed the named flag.
@@ -356,6 +381,11 @@ func run() int {
 	} else {
 		server.LogSandboxOffBanner()
 	}
+
+	// Outside the data directory, which agent sandboxes see parts of.
+	claude := claudecode.New(claudecode.OptionsFromEnv(filepath.Join(config.BaseDir(), "claude")))
+	claudecode.SetDefault(claude)
+	defer claude.Close()
 
 	srv := server.New(ctx, mgr, skillDir, *dataDir, keyDir, server.WithSecretScrub(), server.WithTrustedProxies(trusted), server.WithFrameAncestors(frameAncestors), server.WithExecPrivilege(priv), server.WithIsolationStatus(isolation), server.WithSharedBrowser(*sharedBrowser), server.WithSharedBrowserHeaded(*sharedBrowserHeaded), server.WithSharedBrowserLockTimeout(*sharedBrowserLockTimeout), server.WithSandbox(sandboxClient, sandboxCfg.Mode))
 	// ReadTimeout bounds how long the request headers and body may take to arrive.

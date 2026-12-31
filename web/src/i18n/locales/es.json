@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "El perfil de memoria del worker pesado ya no está disponible. Se cambió a estándar.",
   "Could not verify the worker memory profile. Switched to standard.": "No se pudo verificar el perfil de memoria del worker. Se cambió a estándar.",
   "Task creation could not be confirmed. Check the task list before retrying.": "No se pudo confirmar la creación de la tarea. Revisa la lista de tareas antes de volver a intentarlo.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "El servidor no confirmó el perfil pesado. Revisa la lista de tareas antes de volver a intentarlo."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "El servidor no confirmó el perfil pesado. Revisa la lista de tareas antes de volver a intentarlo.",
+  "Signed in as {email}": "Sesión iniciada como {email}",
+  "Signed in": "Sesión iniciada",
+  "Not signed in": "Sin iniciar sesión",
+  "The claude program is not installed on this server.": "El programa claude no está instalado en este servidor.",
+  "The Claude login could not be checked.": "No se pudo comprobar la sesión de Claude.",
+  "Signed in to Claude": "Sesión de Claude iniciada",
+  "Sign-in failed: {error}": "Error al iniciar sesión: {error}",
+  "Signed out of Claude": "Sesión de Claude cerrada",
+  "Claude Code login": "Sesión de Claude Code",
+  "Sign in with Claude": "Iniciar sesión con Claude",
+  "Waiting for you to finish signing in…": "Esperando a que termines de iniciar sesión…",
+  "Open the sign-in page": "Abrir la página de inicio de sesión",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Usa un navegador en el equipo que ejecuta ARTEX: la página de inicio de sesión vuelve a localhost en ese equipo.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "El programa oficial claude inicia la sesión y guarda el token; ARTEX nunca lo ve. Solo para el titular de esta cuenta de Claude: el uso cuenta para tu plan, y todos los que pueden usar este ARTEX lo consumen.",
+  "Not signed in to Claude; cannot be called": "Sin sesión en Claude; no se puede llamar",
+  "Claude Code (your login)": "Claude Code (tu sesión)"
 }

@@ -256,6 +256,11 @@ func affinityBaseURL(format llm.Format, base string) string {
 // CachePolicy resolves the same endpoint and options as provider construction.
 func (c Config) CachePolicy() (llmpolicy.Policy, error) {
 	format, base := c.Format, c.BaseURL
+	if format == FormatClaudeCode {
+		// The claude CLI makes the requests; no session header or cache key applies.
+		off := llmpolicy.Options{SessionHeaderMode: llmpolicy.Off, SessionRecoveryMode: llmpolicy.Off, PromptCacheKeyMode: llmpolicy.Off}
+		return llmpolicy.Resolve("https://api.anthropic.com", string(llm.FormatAnthropic), "", off)
+	}
 	if format == FormatOllama {
 		format = llm.FormatOpenAI
 		if strings.TrimSpace(base) == "" {

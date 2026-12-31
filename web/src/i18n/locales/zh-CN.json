@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "重型 worker 内存档位已不可用，已切换为标准档位。",
   "Could not verify the worker memory profile. Switched to standard.": "无法验证 worker 内存档位，已切换为标准档位。",
   "Task creation could not be confirmed. Check the task list before retrying.": "无法确认任务是否已创建。请先查看任务列表，再决定是否重试。",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "服务端未确认重型内存档位。请先查看任务列表，再决定是否重试。"
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "服务端未确认重型内存档位。请先查看任务列表，再决定是否重试。",
+  "Signed in as {email}": "已登录：{email}",
+  "Signed in": "已登录",
+  "Not signed in": "未登录",
+  "The claude program is not installed on this server.": "此服务器未安装 claude 程序。",
+  "The Claude login could not be checked.": "无法检查 Claude 登录状态。",
+  "Signed in to Claude": "已登录 Claude",
+  "Sign-in failed: {error}": "登录失败：{error}",
+  "Signed out of Claude": "已退出 Claude",
+  "Claude Code login": "Claude Code 登录",
+  "Sign in with Claude": "使用 Claude 登录",
+  "Waiting for you to finish signing in…": "正在等待你完成登录…",
+  "Open the sign-in page": "打开登录页面",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "请使用运行 ARTEX 的机器上的浏览器：登录页面会返回到该机器的 localhost。",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "由官方 claude 程序登录并保管令牌，ARTEX 不会看到它。仅供此 Claude 账号的所有者使用：用量计入你的套餐，所有能使用此 ARTEX 的人都会消耗它。",
+  "Not signed in to Claude; cannot be called": "未登录 Claude，无法调用",
+  "Claude Code (your login)": "Claude Code（你的登录）"
 }

@@ -212,6 +212,11 @@ services:
       # Note: container isolation, egress proxy, and target gate remain active, but Bash-only
       # argv rules and the built-in "Pipe into a shell" rule do not inspect shell_send input.
       ARTEX_SANDBOX_INTERACTIVE_SHELL: ${ARTEX_SANDBOX_INTERACTIVE_SHELL:-}
+      # Claude Code login (System > LLM): claude's own config directory, in a volume
+      # that neither the runner nor a worker mounts, and the service that signs in.
+      ARTEX_CLAUDE_DIR: /app/claude
+      ARTEX_CLAUDE_LOGIN_URL: ${ARTEX_CLAUDE_LOGIN_URL:-http://claude-login:9411}
+      ARTEX_CLAUDE_MAX_PROCS: ${ARTEX_CLAUDE_MAX_PROCS:-}
       ARTEX_RUNNER_URL: ${ARTEX_RUNNER_URL:-http://artex-runner:8789}
       ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?Please set ARTEX_RUNNER_TOKEN in .env}
     ports:
@@ -224,6 +229,7 @@ services:
       # JWT signing key and secret key (jwt.key, secret.key), kept out of data/, which the file manager browses.
       # Persisting it keeps users signed in across container rebuilds.
       - ./keys:/app/keys
+      - claude:/app/claude
       # Mount skills/ from the project root into the container (overriding the image's built-in /app/skills);
       # skill changes require no image rebuild — the container reads the host copy.
       - ./skills:/app/skills
@@ -321,6 +327,35 @@ services:
     logging: *default-logging
     restart: unless-stopped
 
+  # Runs the Claude sign-ins started under System > LLM (model format "Claude
+  # Code"). Off by default: set COMPOSE_PROFILES=claude in .env, or run
+  # `docker compose --profile claude up -d claude-login`. claude's login callback
+  # listens on 127.0.0.1 on a port the kernel picks, so this container narrows the
+  # kernel's range to the published ports and relays that one port, copying bytes
+  # without reading them. Port 9411 stays on the compose network and asks for the
+  # token in the claude volume.
+  claude-login:
+    image: artex:local
+    # Built by the artex service; never pulled.
+    pull_policy: never
+    profiles: ["claude"]
+    init: true
+    entrypoint: ["/app/artex", "claude-login-server", "-listen", ":9411"]
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    environment:
+      ARTEX_CLAUDE_DIR: /app/claude
+    sysctls:
+      net.ipv4.ip_local_port_range: "54645 54654"
+    ports:
+      - "127.0.0.1:54645-54654:54645-54654"
+    volumes:
+      - claude:/app/claude
+    logging: *default-logging
+    restart: unless-stopped
+
   artex-worker:
     build:
       context: .
@@ -348,3 +383,4 @@ networks:
 
 volumes:
   pgdata:
+  claude:

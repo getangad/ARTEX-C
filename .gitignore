@@ -46,6 +46,8 @@ Thumbs.db
 /dist/
 
 # JWT signing key (generated at runtime, stored in the project root, never committed)
+# Claude Code login of a binary run from this checkout
+/claude/
 /jwt.key
 /secret.key
 /keys/

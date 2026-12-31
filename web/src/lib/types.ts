@@ -1306,6 +1306,28 @@ export interface NotificationDelivery {
 }
 
 // ---- LLM config ----
+// The Claude Code login of this server. It never carries a credential.
+export interface ClaudeCodeLogin {
+  id?: string;
+  state?: "starting" | "waiting" | "succeeded" | "failed" | "canceled";
+  url?: string; // only while a sign-in waits for the browser
+  error?: string;
+  expires_at?: string;
+}
+
+export interface ClaudeCodeInfo {
+  status: {
+    state: "signed_in" | "signed_out" | "unknown";
+    reason?: "no_binary" | "check_failed";
+    email?: string;
+    org_name?: string;
+    subscription_type?: string;
+    checked_at: string;
+  };
+  login: ClaudeCodeLogin;
+  login_error?: string;
+}
+
 export interface LLMCachePolicy {
   platform: string;
   session_header: string;
@@ -1328,7 +1350,7 @@ export interface LLMModelLimits {
 export interface LLMProfile {
   id: string;
   name: string;
-  format: "openai" | "anthropic" | "openai-responses" | "ollama" | "bedrock-gateway";
+  format: "openai" | "anthropic" | "openai-responses" | "ollama" | "bedrock-gateway" | "claude-code";
   base_url?: string;
   proxy?: string;
   model: string;

@@ -62,6 +62,45 @@ func TestPoolProfilesOrder(t *testing.T) {
 	}
 }
 
+// TestPoolProfilesKeylessFormats pins that keyless formats which authenticate
+// another way (ollama, claude-code) stay in the failover chain, and that a
+// keyless claude-code default is returned first. Without this, a claude-code
+// active profile is dropped and the pool-load guard idles the engine.
+func TestPoolProfilesKeylessFormats(t *testing.T) {
+	d, err := Open(testDSN(t))
+	if err != nil {
+		SkipPGUnavailable(t, err)
+	}
+	t.Cleanup(func() { d.Close() })
+	sfx := fmt.Sprintf("-%d", time.Now().UnixNano())
+	mk := func(name, format string, priority int, key string) int64 {
+		id, err := d.SaveProfile(&LLMProfile{
+			Name: name + sfx, Format: format, Model: "m", APIKey: key, Priority: priority,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { deleteTestProfile(t, d, id) })
+		return id
+	}
+	cc := mk("t-pool-cc", "claude-code", 1, "") // keyless: signs in via the CLI
+	oll := mk("t-pool-oll", "ollama", 2, "")    // keyless: local server
+	chain, err := d.PoolProfiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int64]bool{}
+	for _, p := range chain {
+		seen[p.ID] = true
+	}
+	if !seen[cc] {
+		t.Error("keyless claude-code profile was dropped from the pool")
+	}
+	if !seen[oll] {
+		t.Error("keyless ollama profile was dropped from the pool")
+	}
+}
+
 // deleteTestProfile removes a profile a test created and reports a failed delete
 // instead of silently leaving the row for the next run.
 func deleteTestProfile(t *testing.T, d *DB, id int64) {

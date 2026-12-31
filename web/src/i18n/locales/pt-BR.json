@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "O perfil de memória do worker pesado não está mais disponível. Alternado para padrão.",
   "Could not verify the worker memory profile. Switched to standard.": "Não foi possível verificar o perfil de memória do worker. Alternado para padrão.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Não foi possível confirmar a criação da tarefa. Verifique a lista de tarefas antes de tentar novamente.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "O servidor não confirmou o perfil pesado. Verifique a lista de tarefas antes de tentar novamente."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "O servidor não confirmou o perfil pesado. Verifique a lista de tarefas antes de tentar novamente.",
+  "Signed in as {email}": "Conectado como {email}",
+  "Signed in": "Conectado",
+  "Not signed in": "Não conectado",
+  "The claude program is not installed on this server.": "O programa claude não está instalado neste servidor.",
+  "The Claude login could not be checked.": "Não foi possível verificar o login do Claude.",
+  "Signed in to Claude": "Conectado ao Claude",
+  "Sign-in failed: {error}": "Falha ao entrar: {error}",
+  "Signed out of Claude": "Desconectado do Claude",
+  "Claude Code login": "Login do Claude Code",
+  "Sign in with Claude": "Entrar com o Claude",
+  "Waiting for you to finish signing in…": "Aguardando você concluir o login…",
+  "Open the sign-in page": "Abrir a página de login",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Use um navegador na máquina que executa o ARTEX: a página de login retorna ao localhost dela.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "O programa oficial claude faz o login e guarda o token; o ARTEX nunca o vê. Somente para o titular desta conta Claude: o uso conta no seu plano, e todos que podem usar este ARTEX o consomem.",
+  "Not signed in to Claude; cannot be called": "Não conectado ao Claude; não pode ser chamado",
+  "Claude Code (your login)": "Claude Code (seu login)"
 }

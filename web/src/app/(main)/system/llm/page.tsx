@@ -42,10 +42,11 @@ import {
 import { POLL, refreshQueries } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { useReadState } from "@/lib/query/use-fresh-read";
-import type { LLMPoolMember, LLMPoolStatus, LLMProfile } from "@/lib/types";
+import type { ClaudeCodeInfo, LLMPoolMember, LLMPoolStatus, LLMProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 import { CachePolicyPreview } from "./_components/cache-policy-preview";
+import { ClaudeCodeLoginCard, useClaudeCode } from "./_components/claude-code-login";
 import { ModelCatalog, ProfileWindowHint } from "./_components/model-catalog";
 import { ProfileRetryFields, RetryPolicyPanel, ZERO_OVERRIDE } from "./_components/retry";
 import { initialLLMPageState, llmPageReducer } from "./_state/llm-page.reducer";
@@ -93,8 +94,10 @@ const MAX_TOKENS_FIELD_HINTS: Record<string, string> = {
   "openai-responses": t(
     "Only selectable for the openai format. The Responses API's field name is fixed as max_output_tokens.",
   ),
+  "claude-code": "",
   ollama: t("Only selectable for the openai format. Ollama's field name is fixed as max_tokens."),
 };
+const CLAUDE_CODE_DEFAULT_MODEL = "claude-opus-5-6";
 const OLLAMA_DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1";
 const EFFORT_LEVELS: { value: string; label: string }[] = [
   { value: NONE, label: t("Not sent (default)") },
@@ -112,11 +115,18 @@ function cooldownText(secs: number) {
 }
 
 // The "healthy or not" badge a profile shows on its card. A profile without a Key cannot send any request at all — say that before the breaker;
-// the exception is Ollama, a keyless local server that IS callable without a key. The other states come from the pool's breaker
+// the exceptions are Ollama, a keyless local server, and Claude Code, which has a login of its own. The other states come from the pool's breaker
 // records (with polling off no new records appear, so "healthy" = no known failure).
 type Health = { label: string; cls: string; hint?: string };
-function healthOf(p: LLMProfile, m?: LLMPoolMember): Health {
-  if (!p.api_key_hint && p.format !== "ollama") {
+function healthOf(p: LLMProfile, m?: LLMPoolMember, claude?: ClaudeCodeInfo): Health {
+  if (p.format === "claude-code" && claude?.status.state === "signed_out") {
+    return {
+      label: t("Not signed in"),
+      cls: "border-muted-foreground/40 text-muted-foreground",
+      hint: t("Not signed in to Claude; cannot be called"),
+    };
+  }
+  if (!p.api_key_hint && p.format !== "ollama" && p.format !== "claude-code") {
     return {
       label: t("No Key configured"),
       cls: "border-muted-foreground/40 text-muted-foreground",
@@ -363,7 +373,8 @@ function profileFormOf(profile: LLMProfile | null): ProfileForm {
       profile?.format === "openai" ||
       profile?.format === "openai-responses" ||
       profile?.format === "ollama" ||
-      profile?.format === "bedrock-gateway"
+      profile?.format === "bedrock-gateway" ||
+      profile?.format === "claude-code"
         ? profile.format
         : "anthropic",
     // UI-only preset, never stored: re-derived from the saved base URL when a profile reopens.
@@ -440,9 +451,6 @@ function ProfileSheet({
     format,
     compatPreset,
     model,
-    baseUrl,
-    proxy,
-    apiKey,
     rps,
     rpm,
     prices,
@@ -464,6 +472,12 @@ function ProfileSheet({
     clearCustomHeaders,
     retry,
   } = form;
+  // Claude Code connects by itself. What was typed for another format stays in the
+  // draft, but is neither shown nor sent.
+  const ownLogin = format === "claude-code";
+  const baseUrl = ownLogin ? "" : form.baseUrl;
+  const proxy = ownLogin ? "" : form.proxy;
+  const apiKey = ownLogin ? "" : form.apiKey;
   const { items: models, open: modelsOpen, query: modelQuery } = state.models;
   const windowInfo = profileWindow(form);
   const { cw } = windowInfo;
@@ -800,153 +814,169 @@ function ProfileSheet({
             </div>
           )}
 
-          <div className="grid gap-2">
-            <Label htmlFor="p-proxy">{t("Proxy (optional)")}</Label>
-            <Input
-              id="p-proxy"
-              className="font-mono"
-              placeholder="socks5://user:pass@127.0.0.1:1080 · http://127.0.0.1:8080"
-              value={proxy}
-              onChange={(e) => dispatch({ type: "formFieldChanged", patch: { proxy: e.target.value } })}
-            />
-            <p className="text-muted-foreground text-xs">
-              {t(
-                "Only outbound LLM requests go through this proxy; http/https/socks5 are supported, optionally with credentials (e.g. socks5://user:pass@host:port — URL-encode the password if it contains special characters). Leave empty for no proxy (direct connection).",
-              )}
-            </p>
-          </div>
+          {!ownLogin && (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="p-proxy">{t("Proxy (optional)")}</Label>
+                <Input
+                  id="p-proxy"
+                  className="font-mono"
+                  placeholder="socks5://user:pass@127.0.0.1:1080 · http://127.0.0.1:8080"
+                  value={proxy}
+                  onChange={(e) => dispatch({ type: "formFieldChanged", patch: { proxy: e.target.value } })}
+                />
+                <p className="text-muted-foreground text-xs">
+                  {t(
+                    "Only outbound LLM requests go through this proxy; http/https/socks5 are supported, optionally with credentials (e.g. socks5://user:pass@host:port — URL-encode the password if it contains special characters). Leave empty for no proxy (direct connection).",
+                  )}
+                </p>
+              </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="p-session-header-mode">{t("Session routing header")}</Label>
-            <Select
-              value={sessionHeaderMode}
-              onValueChange={(v) =>
-                dispatch({ type: "formFieldChanged", patch: { sessionHeaderMode: v as typeof sessionHeaderMode } })
-              }
-            >
-              <SelectTrigger id="p-session-header-mode">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">{t("Automatic")}</SelectItem>
-                <SelectItem value="custom">{t("Custom")}</SelectItem>
-                <SelectItem value="off">{t("Off")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-muted-foreground text-xs">
-              {t(
-                "Automatic uses verified defaults for the endpoint and API format. Unknown endpoints send no routing header.",
-              )}
-            </p>
-            {sessionHeaderMode === "custom" && (
-              <Input
-                id="p-session-header"
-                className="font-mono"
-                placeholder={t("e.g. x-session-id")}
-                value={sessionHeaderKey}
-                onChange={(e) => dispatch({ type: "formFieldChanged", patch: { sessionHeaderKey: e.target.value } })}
+              <div className="grid gap-2">
+                <Label htmlFor="p-session-header-mode">{t("Session routing header")}</Label>
+                <Select
+                  value={sessionHeaderMode}
+                  onValueChange={(v) =>
+                    dispatch({ type: "formFieldChanged", patch: { sessionHeaderMode: v as typeof sessionHeaderMode } })
+                  }
+                >
+                  <SelectTrigger id="p-session-header-mode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t("Automatic")}</SelectItem>
+                    <SelectItem value="custom">{t("Custom")}</SelectItem>
+                    <SelectItem value="off">{t("Off")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  {t(
+                    "Automatic uses verified defaults for the endpoint and API format. Unknown endpoints send no routing header.",
+                  )}
+                </p>
+                {sessionHeaderMode === "custom" && (
+                  <Input
+                    id="p-session-header"
+                    className="font-mono"
+                    placeholder={t("e.g. x-session-id")}
+                    value={sessionHeaderKey}
+                    onChange={(e) =>
+                      dispatch({ type: "formFieldChanged", patch: { sessionHeaderKey: e.target.value } })
+                    }
+                  />
+                )}
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="p-session-recovery-mode">{t("Expired session recovery")}</Label>
+                <Select
+                  value={sessionRecoveryMode}
+                  onValueChange={(v) =>
+                    dispatch({
+                      type: "formFieldChanged",
+                      patch: { sessionRecoveryMode: v as typeof sessionRecoveryMode },
+                    })
+                  }
+                >
+                  <SelectTrigger id="p-session-recovery-mode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t("Automatic")}</SelectItem>
+                    <SelectItem value="off">{t("Off")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  {t("Known expired bindings can recover once per call. Your conversation stays the same.")}
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="p-prompt-cache-key-mode">{t("Prompt cache key")}</Label>
+                <Select
+                  value={promptCacheKeyMode}
+                  onValueChange={(v) =>
+                    dispatch({
+                      type: "formFieldChanged",
+                      patch: { promptCacheKeyMode: v as typeof promptCacheKeyMode },
+                    })
+                  }
+                >
+                  <SelectTrigger id="p-prompt-cache-key-mode">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="auto">{t("Automatic")}</SelectItem>
+                    <SelectItem value="session" disabled={format === "anthropic" || format === "bedrock-gateway"}>
+                      {t("Use session key")}
+                    </SelectItem>
+                    <SelectItem value="off">{t("Off")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-xs">
+                  {t(
+                    "Automatic sends a stable key only for verified endpoints. Use session key for a compatible Chat or Responses gateway. Off disables this field, not the provider cache.",
+                  )}
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="p-user-agent">{t("Custom User-Agent (optional)")}</Label>
+                <Input
+                  id="p-user-agent"
+                  className="font-mono"
+                  placeholder={t("e.g. my-app/1.0 (empty = default UA)")}
+                  value={userAgent}
+                  onChange={(e) => dispatch({ type: "formFieldChanged", patch: { userAgent: e.target.value } })}
+                />
+                <p className="text-muted-foreground text-xs">
+                  {rich(
+                    t(
+                      "Overrides the <b>User-Agent</b> header on every outbound LLM request. Useful for gateways that route or allow-list by User-Agent. Leave empty to keep the default User-Agent unchanged.",
+                    ),
+                  )}
+                </p>
+              </div>
+
+              <CachePolicyPreview
+                enabled={open}
+                input={{
+                  provider: format,
+                  base_url: baseUrl,
+                  session_header_key: sessionHeaderKey,
+                  session_header_mode: sessionHeaderMode,
+                  session_recovery_mode: sessionRecoveryMode,
+                  prompt_cache_key_mode: promptCacheKeyMode,
+                }}
               />
-            )}
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="p-session-recovery-mode">{t("Expired session recovery")}</Label>
-            <Select
-              value={sessionRecoveryMode}
-              onValueChange={(v) =>
-                dispatch({ type: "formFieldChanged", patch: { sessionRecoveryMode: v as typeof sessionRecoveryMode } })
-              }
-            >
-              <SelectTrigger id="p-session-recovery-mode">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">{t("Automatic")}</SelectItem>
-                <SelectItem value="off">{t("Off")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-muted-foreground text-xs">
-              {t("Known expired bindings can recover once per call. Your conversation stays the same.")}
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="p-prompt-cache-key-mode">{t("Prompt cache key")}</Label>
-            <Select
-              value={promptCacheKeyMode}
-              onValueChange={(v) =>
-                dispatch({ type: "formFieldChanged", patch: { promptCacheKeyMode: v as typeof promptCacheKeyMode } })
-              }
-            >
-              <SelectTrigger id="p-prompt-cache-key-mode">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">{t("Automatic")}</SelectItem>
-                <SelectItem value="session" disabled={format === "anthropic" || format === "bedrock-gateway"}>
-                  {t("Use session key")}
-                </SelectItem>
-                <SelectItem value="off">{t("Off")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-muted-foreground text-xs">
-              {t(
-                "Automatic sends a stable key only for verified endpoints. Use session key for a compatible Chat or Responses gateway. Off disables this field, not the provider cache.",
-              )}
-            </p>
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="p-user-agent">{t("Custom User-Agent (optional)")}</Label>
-            <Input
-              id="p-user-agent"
-              className="font-mono"
-              placeholder={t("e.g. my-app/1.0 (empty = default UA)")}
-              value={userAgent}
-              onChange={(e) => dispatch({ type: "formFieldChanged", patch: { userAgent: e.target.value } })}
-            />
-            <p className="text-muted-foreground text-xs">
-              {rich(
-                t(
-                  "Overrides the <b>User-Agent</b> header on every outbound LLM request. Useful for gateways that route or allow-list by User-Agent. Leave empty to keep the default User-Agent unchanged.",
-                ),
-              )}
-            </p>
-          </div>
-
-          <CachePolicyPreview
-            enabled={open}
-            input={{
-              provider: format,
-              base_url: baseUrl,
-              session_header_key: sessionHeaderKey,
-              session_header_mode: sessionHeaderMode,
-              session_recovery_mode: sessionRecoveryMode,
-              prompt_cache_key_mode: promptCacheKeyMode,
-            }}
-          />
+            </>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="grid gap-2">
-              <Label htmlFor="p-rps">{t("Rate limit per second")}</Label>
-              <Input
-                id="p-rps"
-                type="number"
-                min={0}
-                value={rps}
-                onChange={(e) => dispatch({ type: "formFieldChanged", patch: { rps: e.target.value } })}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="p-rpm">{t("Rate limit per minute")}</Label>
-              <Input
-                id="p-rpm"
-                type="number"
-                min={0}
-                value={rpm}
-                onChange={(e) => dispatch({ type: "formFieldChanged", patch: { rpm: e.target.value } })}
-              />
-            </div>
+            {!ownLogin && (
+              <>
+                <div className="grid gap-2">
+                  <Label htmlFor="p-rps">{t("Rate limit per second")}</Label>
+                  <Input
+                    id="p-rps"
+                    type="number"
+                    min={0}
+                    value={rps}
+                    onChange={(e) => dispatch({ type: "formFieldChanged", patch: { rps: e.target.value } })}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="p-rpm">{t("Rate limit per minute")}</Label>
+                  <Input
+                    id="p-rpm"
+                    type="number"
+                    min={0}
+                    value={rpm}
+                    onChange={(e) => dispatch({ type: "formFieldChanged", patch: { rpm: e.target.value } })}
+                  />
+                </div>
+              </>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="p-cw">{t("Context window (K)")}</Label>
               <Input
@@ -1090,57 +1120,61 @@ function ProfileSheet({
                 placeholder="0"
               />
             </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">{t("Cap field name")}</Label>
-                <p className="text-muted-foreground text-xs">{MAX_TOKENS_FIELD_HINTS[format]}</p>
+            {!ownLogin && (
+              <div className="flex items-center justify-between gap-4 border-t pt-3">
+                <div className="grid gap-0.5">
+                  <Label className="text-sm">{t("Cap field name")}</Label>
+                  <p className="text-muted-foreground text-xs">{MAX_TOKENS_FIELD_HINTS[format]}</p>
+                </div>
+                <Select
+                  value={format === "openai" ? maxTokensField : NONE}
+                  onValueChange={(v) => dispatch({ type: "formFieldChanged", patch: { maxTokensField: v } })}
+                  disabled={format !== "openai"}
+                >
+                  <SelectTrigger className="w-56 shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MAX_TOKENS_FIELDS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Select
-                value={format === "openai" ? maxTokensField : NONE}
-                onValueChange={(v) => dispatch({ type: "formFieldChanged", patch: { maxTokensField: v } })}
-                disabled={format !== "openai"}
-              >
-                <SelectTrigger className="w-56 shrink-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {MAX_TOKENS_FIELDS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            )}
           </div>
 
           <div className="grid gap-3 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="grid gap-0.5">
-                <Label className="text-sm">{t("Thinking switch · thinking.type")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {t(
-                    "Controls whether the thinking field is sent. Not sent = the field is omitted (compatible with models like MiniMax that lack support); Disabled = send disabled; Enabled = send enabled. Independent of the effort below.",
-                  )}
-                </p>
+            {!ownLogin && (
+              <div className="flex items-center justify-between gap-4">
+                <div className="grid gap-0.5">
+                  <Label className="text-sm">{t("Thinking switch · thinking.type")}</Label>
+                  <p className="text-muted-foreground text-xs">
+                    {t(
+                      "Controls whether the thinking field is sent. Not sent = the field is omitted (compatible with models like MiniMax that lack support); Disabled = send disabled; Enabled = send enabled. Independent of the effort below.",
+                    )}
+                  </p>
+                </div>
+                <Select
+                  value={thinkingType}
+                  onValueChange={(v) => dispatch({ type: "formFieldChanged", patch: { thinkingType: v } })}
+                >
+                  <SelectTrigger className="w-32 shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {THINKING_TYPES.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Select
-                value={thinkingType}
-                onValueChange={(v) => dispatch({ type: "formFieldChanged", patch: { thinkingType: v } })}
-              >
-                <SelectTrigger className="w-32 shrink-0">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {THINKING_TYPES.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-3">
+            )}
+            <div className="flex items-center justify-between gap-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:pt-3">
               <div className="grid gap-0.5">
                 <Label className="text-sm">{t("Thinking effort · reasoning_effort")}</Label>
                 <p className="text-muted-foreground text-xs">
@@ -1225,7 +1259,11 @@ function ProfileSheet({
                   const preset = v === OPENAI_COMPATIBLE_PRESET;
                   dispatch({
                     type: "formFieldChanged",
-                    patch: { compatPreset: preset, format: preset ? "openai" : (v as ProfileFormat) },
+                    patch: {
+                      compatPreset: preset,
+                      format: preset ? "openai" : (v as ProfileFormat),
+                      ...(v === "claude-code" && !model.trim() && { model: CLAUDE_CODE_DEFAULT_MODEL }),
+                    },
                   });
                 }}
               >
@@ -1239,10 +1277,13 @@ function ProfileSheet({
                   <SelectItem value={OPENAI_COMPATIBLE_PRESET}>Custom OpenAI-compatible</SelectItem>
                   <SelectItem value="ollama">{t("Ollama (local, no key needed)")}</SelectItem>
                   <SelectItem value="bedrock-gateway">Bedrock gateway</SelectItem>
+                  <SelectItem value="claude-code">{t("Claude Code (your login)")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
+
+          {ownLogin && <ClaudeCodeLoginCard open={open} />}
 
           <div className="grid gap-2">
             <Label htmlFor="p-model">{t("Model")}</Label>
@@ -1313,56 +1354,60 @@ function ProfileSheet({
             <ProfileWindowHint info={windowInfo} onUse={() => dispatch({ type: "useSuggestedContext" })} />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="p-base-url">{baseLabel}</Label>
-            <Input
-              id="p-base-url"
-              className="font-mono"
-              placeholder={basePlaceholder}
-              value={baseUrl}
-              onChange={(e) => dispatch({ type: "formFieldChanged", patch: { baseUrl: e.target.value } })}
-            />
-            {(() => {
-              const suggestedUrl = suggestedBaseUrlFor(state.form);
-              if (!suggestedUrl) return null;
-              return (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="xs"
-                    className="h-auto max-w-full whitespace-normal break-all p-0 text-start font-mono text-xs"
-                    onClick={() => dispatch({ type: "formFieldChanged", patch: { baseUrl: suggestedUrl } })}
-                  >
-                    {t("Use {url}", { url: suggestedUrl })}
-                  </Button>
-                </div>
-              );
-            })()}
-            {compatPreset && (
-              <p className="text-muted-foreground text-xs">
-                {t("Enter the OpenAI-compatible base URL from your provider or gateway, usually ending in /v1.")}
-              </p>
-            )}
-          </div>
+          {!ownLogin && (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="p-base-url">{baseLabel}</Label>
+                <Input
+                  id="p-base-url"
+                  className="font-mono"
+                  placeholder={basePlaceholder}
+                  value={baseUrl}
+                  onChange={(e) => dispatch({ type: "formFieldChanged", patch: { baseUrl: e.target.value } })}
+                />
+                {(() => {
+                  const suggestedUrl = suggestedBaseUrlFor(state.form);
+                  if (!suggestedUrl) return null;
+                  return (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        className="h-auto max-w-full whitespace-normal break-all p-0 text-start font-mono text-xs"
+                        onClick={() => dispatch({ type: "formFieldChanged", patch: { baseUrl: suggestedUrl } })}
+                      >
+                        {t("Use {url}", { url: suggestedUrl })}
+                      </Button>
+                    </div>
+                  );
+                })()}
+                {compatPreset && (
+                  <p className="text-muted-foreground text-xs">
+                    {t("Enter the OpenAI-compatible base URL from your provider or gateway, usually ending in /v1.")}
+                  </p>
+                )}
+              </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="p-api-key">{keyLabel}</Label>
-            <Input
-              id="p-api-key"
-              type="password"
-              placeholder={keyPlaceholder}
-              value={apiKey}
-              onChange={(e) => dispatch({ type: "formFieldChanged", patch: { apiKey: e.target.value } })}
-              // A masked field with no autocomplete hint looks like this site's
-              // login password: password managers fill it and Save persists the
-              // wrong secret over the stored key. new-password keeps them out.
-              autoComplete="new-password"
-              spellCheck={false}
-              data-1p-ignore="true"
-              data-lpignore="true"
-            />
-          </div>
+              <div className="grid gap-2">
+                <Label htmlFor="p-api-key">{keyLabel}</Label>
+                <Input
+                  id="p-api-key"
+                  type="password"
+                  placeholder={keyPlaceholder}
+                  value={apiKey}
+                  onChange={(e) => dispatch({ type: "formFieldChanged", patch: { apiKey: e.target.value } })}
+                  // A masked field with no autocomplete hint looks like this site's
+                  // login password: password managers fill it and Save persists the
+                  // wrong secret over the stored key. new-password keeps them out.
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  data-1p-ignore="true"
+                  data-lpignore="true"
+                />
+              </div>
+            </>
+          )}
 
           {advancedSettings}
         </div>
@@ -1412,6 +1457,7 @@ export default function LLMPage() {
     refetchOnWindowFocus: (q) => pollPool(q.state.data) && POLL.refetchOnWindowFocus,
   });
   const pool = poolQuery.data ?? null;
+  const claude = useClaudeCode(profiles.some((p) => p.format === "claude-code")).data;
 
   const loadPool = () => refreshQueries(queryClient, { queryKey: queryKeys.llmPool() });
   const load = () => Promise.all([refreshQueries(queryClient, { queryKey: queryKeys.llmProfiles() }), loadPool()]);
@@ -1488,7 +1534,7 @@ export default function LLMPage() {
         <TabsContent value="profiles" className="mt-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {profiles.map((p) => {
-              const h = healthOf(p, health.get(p.id));
+              const h = healthOf(p, health.get(p.id), claude);
               return (
                 // biome-ignore lint/a11y/useSemanticElements: the card contains its own action buttons; a native <button> would nest buttons (invalid HTML)
                 <Card
@@ -1531,7 +1577,9 @@ export default function LLMPage() {
 
                     <div className="flex flex-wrap gap-x-3 gap-y-0.5 ps-6 text-muted-foreground text-xs">
                       {p.api_key_hint && <span>{p.api_key_hint}</span>}
-                      <span>{t("{rps}/s · {rpm}/min", { rps: p.rate_per_second, rpm: p.rate_per_minute })}</span>
+                      {p.format !== "claude-code" && (
+                        <span>{t("{rps}/s · {rpm}/min", { rps: p.rate_per_second, rpm: p.rate_per_minute })}</span>
+                      )}
                       {p.proxy && <span className="truncate">{t("Proxy {proxy}", { proxy: p.proxy })}</span>}
                       {p.reasoning_effort && (
                         <span>

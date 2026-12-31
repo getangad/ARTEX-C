@@ -45,6 +45,16 @@ justify it, and every autonomous action passes through scope rules, approval gat
 
 ---
 
+> **Why this fork exists.** ARTEX-C was created so that ARTEX can be driven by **Claude Code**,
+> using your own Claude subscription login instead of a separate LLM API key — see
+> [Your Claude Code login](#configuration) for setup. Because replies run on your Claude
+> subscription, they pass through Anthropic's real-time cyber safeguards: offensive work
+> (exploitation, red-teaming) is refused unless your account is enrolled in Anthropic's
+> [Cyber Verification Program](https://support.claude.com/en/articles/14604842) with the right
+> access tier. **If you intend to use ARTEX-C for red teaming, obtain that authorization first.**
+> Otherwise, keep Claude Code for non-offensive steps and run offensive work on an API-key or
+> other-provider profile.
+
 > **Installing ARTEX for the first time?** [INSTALL.md](INSTALL.md) has the three-command Docker
 > setup, the first login with the setup token, and fixes for the most common installation errors.
 
@@ -709,8 +719,28 @@ runtime supports it.
 **LLM**: `export ANTHROPIC_API_KEY=sk-...` (or `OPENAI_API_KEY`), or configure it in the UI's
 "LLM Configuration" page, which can also add a local Ollama server as a keyless provider (format
 "Ollama", default base URL `http://127.0.0.1:11434/v1`). Optional:
-`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | bedrock-gateway`), `ARTEX_LLM_MODEL`,
+`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | bedrock-gateway | claude-code`), `ARTEX_LLM_MODEL`,
 `ARTEX_LLM_BASE_URL`, `ARTEX_LLM_PROXY`. The model list and the connection test only reach public addresses; to test a local server, add its exact `host:port` to `ARTEX_LLM_PRIVATE_ENDPOINTS` (comma-separated, for example `host.docker.internal:11434`). On a self-hosted model, see [docs/local-models.md](docs/local-models.md) for the four settings that decide whether a task can finish by proof.
+
+**Your Claude Code login**: a profile of the format "Claude Code (your login)" needs no API key. ARTEX
+runs the official `claude` program, which signs in and keeps its own token; ARTEX never reads, shows
+or stores it. With Docker, set `COMPOSE_PROFILES=claude` in `.env` and run `docker compose up -d`, then
+click **Sign in with Claude** in the profile, using a browser on the Docker host. From another machine,
+forward the ports first: `ssh -L 54645:127.0.0.1:54645 ...` for the port shown in the sign-in page's
+address. Without Docker, install [Claude Code](https://code.claude.com/docs) 2.1.358 or later.
+It is meant for the owner of that Claude account: usage counts toward that plan, and everyone who can
+use this ARTEX runs on it. Claude Code also tells the model the account's email address; ARTEX removes
+it from replies and tool calls, but an encoded or split form could still pass. The login is in the
+`claude` volume (`ARTEX_CLAUDE_DIR`), which no worker or runner mounts. The Helm chart does not support it yet.
+
+Because replies run on your Claude subscription, they pass through Anthropic's real-time cyber
+safeguards. Offensive testing (exploitation, red-teaming) is refused — as an empty turn with no tool
+call, which goal decomposition reports as "no structured set_goals tool call" — unless your account is
+enrolled in Anthropic's [Cyber Verification Program](https://support.claude.com/en/articles/14604842)
+with the right access tier, the existing certification for this work (the Claude analogue of the OpenAI
+Daybreak Blue program noted below). Red Team access is organization-only, on Enterprise or the API. For
+unenrolled accounts, keep Claude Code for non-offensive steps and run the offensive work on an API-key
+or other-provider profile; ARTEX fails over to the next profile in a task's chain on a refusal.
 
 See [LLM data retention](docs/llm-data-retention.md) for what ARTEX stores and how to remove it.
 

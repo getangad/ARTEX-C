@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "Profil memori worker berat tidak lagi tersedia. Beralih ke standar.",
   "Could not verify the worker memory profile. Switched to standard.": "Tidak dapat memverifikasi profil memori worker. Beralih ke standar.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Pembuatan tugas tidak dapat dikonfirmasi. Periksa daftar tugas sebelum mencoba lagi.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "Server tidak mengonfirmasi profil berat. Periksa daftar tugas sebelum mencoba lagi."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "Server tidak mengonfirmasi profil berat. Periksa daftar tugas sebelum mencoba lagi.",
+  "Signed in as {email}": "Masuk sebagai {email}",
+  "Signed in": "Sudah masuk",
+  "Not signed in": "Belum masuk",
+  "The claude program is not installed on this server.": "Program claude tidak terpasang di server ini.",
+  "The Claude login could not be checked.": "Login Claude tidak dapat diperiksa.",
+  "Signed in to Claude": "Berhasil masuk ke Claude",
+  "Sign-in failed: {error}": "Gagal masuk: {error}",
+  "Signed out of Claude": "Berhasil keluar dari Claude",
+  "Claude Code login": "Login Claude Code",
+  "Sign in with Claude": "Masuk dengan Claude",
+  "Waiting for you to finish signing in…": "Menunggu Anda menyelesaikan proses masuk…",
+  "Open the sign-in page": "Buka halaman masuk",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Gunakan browser di mesin yang menjalankan ARTEX: halaman masuk kembali ke localhost di sana.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "Program claude resmi melakukan proses masuk dan menyimpan token; ARTEX tidak pernah melihatnya. Hanya untuk pemilik akun Claude ini: penggunaan dihitung ke paket Anda, dan semua orang yang dapat memakai ARTEX ini menggunakannya.",
+  "Not signed in to Claude; cannot be called": "Belum masuk ke Claude; tidak dapat dipanggil",
+  "Claude Code (your login)": "Claude Code (login Anda)"
 }

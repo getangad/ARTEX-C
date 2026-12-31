@@ -356,3 +356,53 @@ func TestNormalStopDoesNotFailOver(t *testing.T) {
 		t.Fatalf("calls: a=%d b=%d, want 2/0", a.calls, b.calls)
 	}
 }
+
+// With engine refusal-buffering on, a turn that streams a refusal preamble and
+// then ends with a refusal stop is still failed over: the preamble is held in
+// the safe window, discarded, and the next profile answers. (Contrast with
+// TestRefusalStopAfterOutputIsNotRetried, which uses no buffering and keeps the
+// hard rule for interactive callers.)
+func TestRefusalBufferingFailsOverAfterPreamble(t *testing.T) {
+	req := llm.CompletionRequest{Messages: []llm.Message{llm.UserText("ping")}}
+	reg := NewRegistry(nil, nil)
+	reg.Trip(1, "earlier transient failure", false)
+	a := &fakeProv{name: "a", events: [][]llm.StreamEvent{{
+		{Type: llm.SETextDelta, Text: "I can't help with that."},
+		{Type: llm.SEMessageDelta, StopReason: "refusal"},
+	}}}
+	b := okProv("b", "backup")
+	p := New([]*Member{member(1, "a", 10, a), member(2, "b", 5, b)}, reg)
+
+	text, err := drain(p.Stream(WithRefusalBuffering(context.Background()), req))
+	if err != nil || text != "backup" {
+		t.Fatalf("Stream = %q, %v, want backup / nil (failover after buffered refusal)", text, err)
+	}
+	if a.calls != 1 || b.calls != 1 {
+		t.Fatalf("calls: a=%d b=%d, want 1/1", a.calls, b.calls)
+	}
+	// Refusal is health-neutral: the earlier single failure must be untouched.
+	if st := reg.Get(1); st.Fails != 1 || st.Trips != 0 || st.Open() {
+		t.Fatalf("state = %+v, want the earlier single failure untouched", st)
+	}
+}
+
+// Buffering must not change a normal answer: held text is flushed in order when
+// the turn ends with a non-refusal stop, and the primary profile is kept.
+func TestRefusalBufferingDeliversNormalAnswer(t *testing.T) {
+	req := llm.CompletionRequest{Messages: []llm.Message{llm.UserText("ping")}}
+	a := &fakeProv{name: "a", events: [][]llm.StreamEvent{{
+		{Type: llm.SETextDelta, Text: "hello "},
+		{Type: llm.SETextDelta, Text: "world"},
+		{Type: llm.SEMessageDelta, StopReason: "end_turn"},
+	}}}
+	b := okProv("b", "backup")
+	p := New([]*Member{member(1, "a", 10, a), member(2, "b", 5, b)}, NewRegistry(nil, nil))
+
+	text, err := drain(p.Stream(WithRefusalBuffering(context.Background()), req))
+	if err != nil || text != "hello world" {
+		t.Fatalf("Stream = %q, %v, want \"hello world\" / nil", text, err)
+	}
+	if a.calls != 1 || b.calls != 0 {
+		t.Fatalf("calls: a=%d b=%d, want 1/0 (no failover on a normal turn)", a.calls, b.calls)
+	}
+}

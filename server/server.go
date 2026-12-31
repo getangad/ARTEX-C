@@ -228,6 +228,7 @@ type Server struct {
 	// learned about which backends are out of credit / rate-limited.
 	// llmHealthSync flushes that state when ctx is cancelled, before the database closes.
 	llmHealth     *llmpool.Registry
+	claudeLogin   atomic.Value // id of the last Claude sign-in seen to succeed
 	llmHealthSync *healthSync
 
 	// Explicit task chains use one task-scoped dynamic provider shared by goals,
@@ -1551,6 +1552,11 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "DELETE /api/llm/profiles/{id}", perm.Authenticated, s.pgDeleteProfile)
 	s.handle(mux, "POST /api/llm/profiles/active", perm.Authenticated, s.pgActivateProfile)
 	s.handle(mux, "POST /api/llm/profiles/reload", perm.Authenticated, s.pgReloadActiveProfile)
+	// Claude Code login, used by profiles of the claude-code format
+	s.handle(mux, "GET /api/llm/claude-code", perm.Authenticated, s.getClaudeCode)
+	s.handle(mux, "POST /api/llm/claude-code/login", perm.Authenticated, s.startClaudeCodeLogin)
+	s.handle(mux, "POST /api/llm/claude-code/login/{id}/cancel", perm.Authenticated, s.cancelClaudeCodeLogin)
+	s.handle(mux, "POST /api/llm/claude-code/logout", perm.Authenticated, s.logoutClaudeCode)
 	s.handle(mux, "GET /api/llm/retry-policy", perm.Authenticated, s.pgGetLLMRetryPolicy)
 	s.handle(mux, "POST /api/llm/retry-policy", perm.Authenticated, s.pgSaveLLMRetryPolicy)
 	s.handle(mux, "GET /api/llm/pool", perm.Authenticated, s.pgLLMPoolStatus)
@@ -2231,6 +2237,18 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 		}
 		if strings.TrimSpace(req.ReasoningEffort) == "" {
 			req.ReasoningEffort = stored.ReasoningEffort
+		}
+	}
+	if strings.TrimSpace(req.Provider) == string(agent.FormatClaudeCode) {
+		// claude signs in and connects by itself, as when saving. A stored profile
+		// of another format must not lend this test its key, route or headers.
+		none, off := "", string(llmpolicy.Off)
+		req.BaseURL, req.Proxy, req.APIKey, req.UserAgent, req.CustomHeaders, req.ThinkingType = "", "", "", "", "", ""
+		req.ExtraBody, req.SessionHeaderKey = &none, &none
+		req.SessionHeaderMode, req.SessionRecoveryMode, req.PromptCacheKeyMode = &off, &off, &off
+		if stored != nil && stored.Format != string(agent.FormatClaudeCode) {
+			timeout := profileTimeoutSeconds(req.RequestTimeoutSeconds, stored)
+			req.RequestTimeoutSeconds, stored = &timeout, nil
 		}
 	}
 	cfg := agent.ConfigFrom(req.Provider, req.Model, req.BaseURL, req.APIKey, req.Proxy)
