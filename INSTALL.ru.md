@@ -23,8 +23,8 @@ ARTEX предназначен для самостоятельного хост�
 ## Вариант 1: скрипт в один клик (рекомендуется)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -39,8 +39,8 @@ docker compose logs artex | grep "Setup token"
 ## Вариант 2: ручная установка через Docker Compose
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 [ -f .env ] || cp .env.example .env   # обязательно задайте POSTGRES_PASSWORD и при необходимости ключ LLM
 # также задайте ARTEX_RUNNER_TOKEN: Compose откажется запускаться, пока переменная пуста
 # (openssl rand -hex 32)

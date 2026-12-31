@@ -63,8 +63,8 @@ justify it, and every autonomous action passes through scope rules, approval gat
 ## Quick start
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
@@ -409,8 +409,8 @@ worker remains confined to the intent it claimed.
 ### Option 1: one-click install script (recommended)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -430,8 +430,8 @@ first-run claim), or keep loopback and use a reverse proxy or SSH tunnel.
 Build from a checkout with Docker Compose:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32), optionally an LLM key
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy

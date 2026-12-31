@@ -52,8 +52,8 @@ menjustifikasinya, dan setiap aksi otonom melewati aturan scope, gerbang persetu
 ## Mulai cepat
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
@@ -398,8 +398,8 @@ worker tetap terbatas pada intent yang diklaimnya.
 ### Opsi 1: skrip instalasi sekali klik (disarankan)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -419,8 +419,8 @@ melindungi klaim first-run), atau pertahankan loopback dan gunakan reverse proxy
 Build dari checkout dengan Docker Compose:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally ANTHROPIC_API_KEY
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy

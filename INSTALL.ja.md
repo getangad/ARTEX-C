@@ -23,8 +23,8 @@ ARTEX はセルフホスト型です。サポートされているセットア�
 ## オプション 1: ワンクリックスクリプト（推奨）
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -39,8 +39,8 @@ docker compose logs artex | grep "Setup token"
 ## オプション 2: Docker Compose 手動セットアップ
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 [ -f .env ] || cp .env.example .env   # POSTGRES_PASSWORD を必ず変更し、必要に応じて LLM キーを設定してください
 # ARTEX_RUNNER_TOKEN も設定してください（空のままだと Compose は起動を拒否します）
 # (openssl rand -hex 32)

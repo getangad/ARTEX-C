@@ -53,8 +53,8 @@ belegen, und jede autonome Aktion durchläuft Scope-Regeln, Freigabegates und Bu
 ## Schnellstart
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
@@ -397,8 +397,8 @@ Worker auf den Intent beschränkt bleibt, den er beansprucht hat.
 ### Option 1: Ein-Klick-Installationsskript (empfohlen)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 ./install.sh
 ```
 
@@ -418,8 +418,8 @@ Erstinanspruchnahme), oder bleib bei Loopback und verwende einen Reverse-Proxy o
 Mit Docker Compose aus einem Checkout bauen:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+git clone https://github.com/getangad/ARTEX-C.git
+cd ARTEX-C
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32), optionally an LLM key
 docker compose build artex artex-runner
 docker compose --profile build-only build artex-worker artex-egress-proxy
