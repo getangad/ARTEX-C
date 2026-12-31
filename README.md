@@ -4,7 +4,7 @@
 
 # ARTEX-C
 
-**Autonomous penetration testing that keeps its receipts + using Claude Code.**
+**Autonomous penetration testing that keeps its receipts + Claude Code Subscription for LLM .**
 
 **Claude Code–compatible ARTEX** — a fork of [ARTEX](https://github.com/BaaRai/ARTEX) that can be driven by [Claude Code](https://code.claude.com/docs) through your own Claude subscription login (no separate LLM API key required), additionally you can use other LLMs as well with Claude Code.
 
