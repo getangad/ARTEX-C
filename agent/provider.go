@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Autumn-27/artex/claudecode"
 	"github.com/Autumn-27/artex/llmpolicy"
 	"github.com/Autumn-27/artex/llmrec"
 	"github.com/Autumn-27/norma/agentcore"
@@ -163,6 +164,11 @@ const (
 const FormatOllama llm.Format = "ollama"
 const FormatBedrockGateway llm.Format = "bedrock-gateway"
 
+// FormatClaudeCode answers through the claude CLI and the operator's own Claude
+// Code login (package claudecode). It has no key, endpoint or proxy: ARTEX never
+// sees the credential.
+const FormatClaudeCode llm.Format = "claude-code"
+
 // DefaultOllamaBaseURL is the base of Ollama's OpenAI-compatible endpoint the
 // provider appends /chat/completions to. Must never end up empty: with an
 // empty BaseURL, the SDK would fall back to OpenAI's public endpoint.
@@ -192,8 +198,9 @@ func normalizeOllamaBaseURL(raw string) string {
 }
 
 // NeedsAPIKey reports whether this provider format requires an API key to be
-// usable. Ollama (local server) is keyless; every cloud format needs one.
-func (c Config) NeedsAPIKey() bool { return c.Format != FormatOllama }
+// usable. Ollama (local server) and Claude Code (its own login) are keyless; every
+// other format needs one.
+func (c Config) NeedsAPIKey() bool { return c.Format != FormatOllama && c.Format != FormatClaudeCode }
 
 // CompactionWindow returns the model context window in TOKENS for compaction
 // thresholds, resolved from the user-configured size (ContextWindowK). 0/unset →
@@ -289,6 +296,12 @@ func FromEnv() (Config, bool) {
 		if c.Model == "" {
 			c.Model = defaultOpenAIResponsesModel
 		}
+	case "claude-code":
+		c.Format = FormatClaudeCode
+		c.BaseURL, c.Proxy = "", "" // claude connects by itself
+		if c.Model == "" {
+			c.Model = claudecode.Models[0]
+		}
 	case "ollama":
 		c.Format = FormatOllama
 		// Deliberately NOT inheriting OPENAI_API_KEY: a local Ollama ignores the
@@ -361,6 +374,11 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		c.Format = FormatBedrockGateway
 		// No public-provider defaults: an absent URL, model or token fails closed.
 		c.BaseURL = strings.TrimRight(strings.TrimSuffix(strings.TrimSuffix(c.BaseURL, "/invoke-with-response-stream"), "/invoke"), "/")
+	case "claude-code":
+		c.Format = FormatClaudeCode
+		if c.Model == "" {
+			c.Model = claudecode.Models[0]
+		}
 	default:
 		c.Format = llm.FormatAnthropic
 		// provider appends "/v1/messages".
@@ -394,6 +412,8 @@ func (c Config) Provider() string {
 		return "ollama"
 	case FormatBedrockGateway:
 		return "bedrock-gateway"
+	case FormatClaudeCode:
+		return "claude-code"
 	}
 	return "anthropic"
 }
@@ -420,6 +440,9 @@ func sameOriginRedirect(req *http.Request, via []*http.Request) error {
 // limiter lives on the single provider instance — so planner + all workers +
 // main agent (which share this provider) are bounded by one shared rate limit.
 func (c Config) NewProvider() (llm.Provider, error) {
+	if c.Format == FormatClaudeCode {
+		return c.newClaudeCodeProvider()
+	}
 	sessionHeader := c.SessionHeaderKey
 	if c.Options != (llmpolicy.Options{}) {
 		sessionHeader = "" // Affinity owns the header only after explicit opt-in.
@@ -517,6 +540,23 @@ func (c Config) NewProvider() (llm.Provider, error) {
 		return nil, err
 	}
 	return &affinityProvider{inner: inner}, nil
+}
+
+func (c Config) newClaudeCodeProvider() (llm.Provider, error) {
+	if c.APIKey != "" || c.BaseURL != "" || c.Proxy != "" {
+		return nil, errors.New("a Claude Code profile takes no API key, base URL or proxy")
+	}
+	rt := claudecode.Default()
+	if rt == nil {
+		return nil, errors.New("claude code is not available in this program")
+	}
+	// One bound: claude reports nothing between sending a request and its reply.
+	header, idle := c.ResponseTimeouts()
+	timeout := max(header, idle)
+	if header <= 0 || idle <= 0 {
+		timeout = 0
+	}
+	return rt.NewProvider(claudecode.Config{Model: c.Model, Effort: c.ReasoningEffort, IdleTimeout: timeout})
 }
 
 // IsQuotaExhaustedMessage reports explicit balance, billing, credit, or
@@ -783,6 +823,10 @@ func logTestConnection(c Config, capt *llmrec.Capture) {
 		for i, a := range attempts {
 			slog.Info("[llm-test] bedrock-gateway attempt", "attempt", i+1, "attempts", len(attempts), "status", a.Status)
 		}
+		return
+	}
+	if c.Format == FormatClaudeCode { // the claude CLI makes the requests
+		slog.Info("[llm-test] claude-code connection test", "model", c.Model)
 		return
 	}
 	if len(attempts) == 0 {

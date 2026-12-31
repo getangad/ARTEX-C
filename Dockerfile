@@ -201,6 +201,17 @@ RUN set -eux; \
     tar -xJf "/tmp/$asset" -C /usr/local --strip-components=1 --no-same-owner; \
     rm -f "/tmp/$asset"; \
     node --version; npm --version
+# The claude CLI, for model profiles that use the operator's own Claude Code login
+# (package claudecode), from a lockfile with SRI digests. Its install script only
+# puts the platform's binary in place, so the link below stands in for it.
+COPY docker/claude-code/package.json docker/claude-code/package-lock.json /opt/claude-code/
+RUN set -eux; \
+    npm ci --prefix /opt/claude-code --omit=dev --ignore-scripts --no-audit --no-fund; \
+    npm cache clean --force; \
+    case "${TARGETARCH:-amd64}" in amd64) arch=x64 ;; *) arch="${TARGETARCH}" ;; esac; \
+    rm -rf "/opt/claude-code/node_modules/@anthropic-ai/claude-code-linux-${arch}-musl"; \
+    ln -s "/opt/claude-code/node_modules/@anthropic-ai/claude-code-linux-${arch}/claude" /usr/local/bin/claude; \
+    claude --version
 # Pinned, checksum-verified recon binaries and the sqlmap checkout from the tools stage,
 # plus the baked nuclei template set (see the tools stage for why it is baked).
 COPY --from=tools /out/ /usr/local/bin/
@@ -358,7 +369,7 @@ COPY --from=build /out/artex /app/artex
 COPY start.sh /app/start.sh
 RUN chmod 0711 /app \
     && chmod +x /app/artex /app/start.sh \
-    && mkdir -p -m 0700 /app/keys \
+    && mkdir -p -m 0700 /app/keys /app/claude \
     && chmod 0711 /root
 # No setuid or setgid programs (su, passwd, mount, bbot's chrome_sandbox, ...): an
 # agent process runs as the executor and must not regain root through one, even

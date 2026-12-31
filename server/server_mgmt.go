@@ -32,8 +32,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/Autumn-27/artex/agent"
+	"github.com/Autumn-27/artex/claudecode"
 	"github.com/Autumn-27/artex/db"
 	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/artex/llmpolicy"
 	"github.com/Autumn-27/artex/notify"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/skill"
@@ -2413,6 +2415,12 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if p.Format == string(agent.FormatClaudeCode) {
+		// None of these apply, and the form no longer shows what it still sends.
+		none, off := "", string(llmpolicy.Off)
+		body.SessionHeaderKey = &none
+		body.SessionHeaderMode, body.SessionRecoveryMode, body.PromptCacheKeyMode = &off, &off, &off
+	}
 	key, opts, affinityErr := resolveAffinityInput(affinityInput{body.SessionHeaderKey, body.SessionHeaderMode, body.SessionRecoveryMode, body.PromptCacheKeyMode}, stored)
 	if affinityErr != nil {
 		writeErr(w, 400, affinityErr.Error())
@@ -2434,6 +2442,17 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 		}
 		p.Proxy = stored.Proxy
 	}
+	if p.Format == string(agent.FormatClaudeCode) {
+		// claude signs in and connects by itself. Refuse what would suggest otherwise,
+		// and drop settings that have no effect.
+		if strings.TrimSpace(p.APIKey) != "" || strings.TrimSpace(p.BaseURL) != "" || strings.TrimSpace(p.Proxy) != "" {
+			writeErr(w, 400, "a Claude Code profile takes no API key, base URL or proxy")
+			return
+		}
+		p.APIKey, p.BaseURL, p.Proxy, p.UserAgent, p.ThinkingType = "", "", "", "", ""
+		p.RatePerSecond, p.RatePerMinute = 0, 0
+		p.SessionHeaderKey, p.Options = "", llmpolicy.Options{}
+	}
 	sameRoute := stored != nil && sameLLMRoute(p.Format, p.BaseURL, p.Proxy, stored.Format, stored.BaseURL, stored.Proxy)
 	p.ExtraBody = resolveExtraBody(body.ExtraBody, stored, sameRoute)
 	extra, err := agent.ParseExtraBody(p.ExtraBody)
@@ -2454,7 +2473,7 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, 400, "enter the bearer token when changing the Bedrock gateway endpoint or proxy")
 				return
 			}
-			if stored.APIKey != "" {
+			if stored.APIKey != "" && p.Format != string(agent.FormatClaudeCode) { // db.SaveProfile drops the key
 				writeErr(w, 400, "enter the API key when changing the provider, base URL or proxy; the saved key is only sent over the route it was saved for")
 				return
 			}
@@ -3177,6 +3196,10 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.TrimSpace(req.Provider) == "bedrock-gateway" {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": "enter the Bedrock model ID manually; this gateway has no model-list endpoint"})
+		return
+	}
+	if strings.TrimSpace(req.Provider) == string(agent.FormatClaudeCode) {
+		writeJSON(w, 200, map[string]any{"ok": true, "models": claudecode.Models})
 		return
 	}
 	var storedProfile *db.LLMProfile

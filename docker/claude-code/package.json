@@ -1,0 +1,8 @@
+{
+  "name": "artex-claude-code",
+  "private": true,
+  "description": "Locks the claude CLI baked into the ARTEX image; see Dockerfile.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358"
+  }
+}

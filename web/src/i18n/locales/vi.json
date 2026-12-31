@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "Hồ sơ bộ nhớ worker nặng không còn khả dụng. Đã chuyển sang tiêu chuẩn.",
   "Could not verify the worker memory profile. Switched to standard.": "Không thể xác minh hồ sơ bộ nhớ worker. Đã chuyển sang tiêu chuẩn.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Không thể xác nhận việc tạo tác vụ. Hãy kiểm tra danh sách tác vụ trước khi thử lại.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "Máy chủ chưa xác nhận cấu hình nặng. Hãy kiểm tra danh sách tác vụ trước khi thử lại."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "Máy chủ chưa xác nhận cấu hình nặng. Hãy kiểm tra danh sách tác vụ trước khi thử lại.",
+  "Signed in as {email}": "Đã đăng nhập với {email}",
+  "Signed in": "Đã đăng nhập",
+  "Not signed in": "Chưa đăng nhập",
+  "The claude program is not installed on this server.": "Chương trình claude chưa được cài đặt trên máy chủ này.",
+  "The Claude login could not be checked.": "Không thể kiểm tra đăng nhập Claude.",
+  "Signed in to Claude": "Đã đăng nhập vào Claude",
+  "Sign-in failed: {error}": "Đăng nhập thất bại: {error}",
+  "Signed out of Claude": "Đã đăng xuất khỏi Claude",
+  "Claude Code login": "Đăng nhập Claude Code",
+  "Sign in with Claude": "Đăng nhập bằng Claude",
+  "Waiting for you to finish signing in…": "Đang chờ bạn hoàn tất đăng nhập…",
+  "Open the sign-in page": "Mở trang đăng nhập",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Hãy dùng trình duyệt trên máy đang chạy ARTEX: trang đăng nhập sẽ quay về localhost trên máy đó.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "Chương trình claude chính thức thực hiện đăng nhập và giữ token; ARTEX không bao giờ thấy token. Chỉ dành cho chủ sở hữu tài khoản Claude này: mức sử dụng được tính vào gói của bạn, và mọi người dùng được ARTEX này đều dùng gói đó.",
+  "Not signed in to Claude; cannot be called": "Chưa đăng nhập Claude; không thể gọi",
+  "Claude Code (your login)": "Claude Code (đăng nhập của bạn)"
 }

@@ -3099,5 +3099,21 @@
   "Heavy worker memory profile is no longer available. Switched to standard.": "Das Speicherprofil „Erhöht“ ist nicht mehr verfügbar. Es wurde auf „Standard“ umgestellt.",
   "Could not verify the worker memory profile. Switched to standard.": "Das Speicherprofil des Workers konnte nicht überprüft werden. Es wurde auf „Standard“ umgestellt.",
   "Task creation could not be confirmed. Check the task list before retrying.": "Die Erstellung der Aufgabe konnte nicht bestätigt werden. Prüfe die Aufgabenliste, bevor du es erneut versuchst.",
-  "The server did not confirm the heavy profile. Check the task list before retrying.": "Der Server hat das Profil „Erhöht“ nicht bestätigt. Prüfe die Aufgabenliste, bevor du es erneut versuchst."
+  "The server did not confirm the heavy profile. Check the task list before retrying.": "Der Server hat das Profil „Erhöht“ nicht bestätigt. Prüfe die Aufgabenliste, bevor du es erneut versuchst.",
+  "Signed in as {email}": "Angemeldet als {email}",
+  "Signed in": "Angemeldet",
+  "Not signed in": "Nicht angemeldet",
+  "The claude program is not installed on this server.": "Das Programm claude ist auf diesem Server nicht installiert.",
+  "The Claude login could not be checked.": "Die Claude-Anmeldung konnte nicht geprüft werden.",
+  "Signed in to Claude": "Bei Claude angemeldet",
+  "Sign-in failed: {error}": "Anmeldung fehlgeschlagen: {error}",
+  "Signed out of Claude": "Von Claude abgemeldet",
+  "Claude Code login": "Claude-Code-Anmeldung",
+  "Sign in with Claude": "Mit Claude anmelden",
+  "Waiting for you to finish signing in…": "Warten, bis du die Anmeldung abgeschlossen hast…",
+  "Open the sign-in page": "Anmeldeseite öffnen",
+  "Use a browser on the machine that runs ARTEX: the sign-in page returns to localhost there.": "Verwende einen Browser auf dem Rechner, auf dem ARTEX läuft: Die Anmeldeseite kehrt dort zu localhost zurück.",
+  "The official claude program signs in and keeps the token; ARTEX never sees it. For the owner of this Claude account only: usage counts toward your plan, and everyone who can use this ARTEX runs on it.": "Das offizielle Programm claude meldet sich an und behält das Token; ARTEX sieht es nie. Nur für den Inhaber dieses Claude-Kontos: Die Nutzung zählt zu deinem Tarif, und alle, die dieses ARTEX verwenden können, nutzen ihn.",
+  "Not signed in to Claude; cannot be called": "Nicht bei Claude angemeldet; kann nicht aufgerufen werden",
+  "Claude Code (your login)": "Claude Code (deine Anmeldung)"
 }

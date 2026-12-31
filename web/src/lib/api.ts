@@ -34,6 +34,8 @@ import type {
   ChatAttachment,
   ChatBridge,
   ChatBridgeIdentity,
+  ClaudeCodeInfo,
+  ClaudeCodeLogin,
   CommandRecord,
   Company,
   CompanyScopeMutation,
@@ -1542,6 +1544,11 @@ export const api = {
   deleteLLMProfile: (id: string) => del<{ deleted: number }>(`/llm/profiles/${id}`),
   activateLLMProfile: (id: string) => post<ProfileReload & { ok: boolean }>("/llm/profiles/active", { id: Number(id) }),
   reloadActiveLLMProfile: () => post<ProfileReload>("/llm/profiles/reload"),
+  claudeCode: () => get<ClaudeCodeInfo>("/llm/claude-code"),
+  startClaudeCodeLogin: () => post<ClaudeCodeLogin>("/llm/claude-code/login"),
+  cancelClaudeCodeLogin: (id: string) =>
+    post<ClaudeCodeLogin>(`/llm/claude-code/login/${encodeURIComponent(id)}/cancel`),
+  logoutClaudeCode: () => post<ClaudeCodeInfo>("/llm/claude-code/logout"),
   // The pool chain's actual order + each profile's breaker state.
   llmPool: () => get<LLMPoolStatus>("/llm/pool"),
   // Clear the breaker so the next call retries this profile immediately; no id = clear all.

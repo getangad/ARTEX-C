@@ -118,7 +118,7 @@ test("compatible catalog presets offer an optional official base URL only when b
 });
 
 test("local and Bedrock deployments only use a public context when explicitly accepted", () => {
-  for (const format of ["ollama", "bedrock-gateway"]) {
+  for (const format of ["ollama", "bedrock-gateway", "claude-code"]) {
     const change = { type: "formFieldChanged", patch: { format } };
     for (const state of [reduce([pick, change]), reduce([change, pick])]) {
       assert.equal(state.form.format, format);

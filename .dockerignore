@@ -6,6 +6,7 @@ server/webui/dist
 /artex
 /data
 keys
+/claude
 backups
 # Backup archives also appear under custom --output-dir directories.
 **/artex-db-*.sql.gz

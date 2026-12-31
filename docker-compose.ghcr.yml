@@ -218,6 +218,11 @@ services:
       ARTEX_STATEFUL_LEASE_TTL_S: ${ARTEX_STATEFUL_LEASE_TTL_S:-}
       ARTEX_PUCT_SCHEDULER: ${ARTEX_PUCT_SCHEDULER:-on}
       ARTEX_SANDBOX_INTERACTIVE_SHELL: ${ARTEX_SANDBOX_INTERACTIVE_SHELL:-}
+      # Claude Code login (System > LLM): claude's own config directory, in a volume
+      # that neither the runner nor a worker mounts, and the service that signs in.
+      ARTEX_CLAUDE_DIR: /app/claude
+      ARTEX_CLAUDE_LOGIN_URL: ${ARTEX_CLAUDE_LOGIN_URL:-http://claude-login:9411}
+      ARTEX_CLAUDE_MAX_PROCS: ${ARTEX_CLAUDE_MAX_PROCS:-}
       ARTEX_RUNNER_URL: ${ARTEX_RUNNER_URL:-http://artex-runner:8789}
       ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?Please set ARTEX_RUNNER_TOKEN in .env}
     ports:
@@ -226,6 +231,7 @@ services:
     volumes:
       - ./data:/app/data
       - ./keys:/app/keys
+      - claude:/app/claude
     logging: *default-logging
     restart: unless-stopped
 
@@ -317,6 +323,33 @@ services:
 
   # Images the runner instantiates per task. They are pulled with
   # `docker compose -f docker-compose.ghcr.yml --profile build-only pull`.
+  # Runs the Claude sign-ins started under System > LLM (model format "Claude
+  # Code"). Off by default: set COMPOSE_PROFILES=claude in .env, or run
+  # `docker compose --profile claude up -d claude-login`. claude's login callback
+  # listens on 127.0.0.1 on a port the kernel picks, so this container narrows the
+  # kernel's range to the published ports and relays that one port, copying bytes
+  # without reading them. Port 9411 stays on the compose network and asks for the
+  # token in the claude volume.
+  claude-login:
+    image: ghcr.io/baarai/artex:${ARTEX_IMAGE_TAG:-0.7.2}
+    profiles: ["claude"]
+    init: true
+    entrypoint: ["/app/artex", "claude-login-server", "-listen", ":9411"]
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    environment:
+      ARTEX_CLAUDE_DIR: /app/claude
+    sysctls:
+      net.ipv4.ip_local_port_range: "54645 54654"
+    ports:
+      - "127.0.0.1:54645-54654:54645-54654"
+    volumes:
+      - claude:/app/claude
+    logging: *default-logging
+    restart: unless-stopped
+
   artex-worker:
     image: ghcr.io/baarai/artex-worker:${ARTEX_IMAGE_TAG:-0.7.2}
     profiles: ["build-only"]
@@ -338,3 +371,4 @@ networks:
 
 volumes:
   pgdata:
+  claude:
