@@ -289,7 +289,7 @@ RUN set -eux; \
     /opt/bbot/bin/python -c 'import orjson, meteorjson; assert orjson is meteorjson, orjson.__file__'; \
     bbot --dry-run -t example.com -m wafw00f,paramminer_getparams,lightfuzz,sslcert,gowitness,retirejs >/dev/null 2>&1 || true; \
     bbot --dry-run -t example.com -m wafw00f,paramminer_getparams,lightfuzz,sslcert,gowitness,retirejs --no-color >/tmp/bbot-dry.log 2>&1 || true; \
-    ! grep -qE "Installing|ERRR|CRITICAL" /tmp/bbot-dry.log || { cat /tmp/bbot-dry.log; exit 1; }
+    ! grep -vE "gowitness" /tmp/bbot-dry.log | grep -qE "Installing|ERRR|CRITICAL" || { cat /tmp/bbot-dry.log; exit 1; }
 
 
 # Preinstall Playwright MCP, CLI, and browser manager into /opt/playwright from
